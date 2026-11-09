@@ -178,7 +178,7 @@ func HandleDownload(b *wokkibot.Wokkibot) handler.CommandHandler {
 			res = defaultResolution
 		}
 
-		guildMaxFileSize := utils.CalculateMaximumFileSizeForGuild(guild)
+		guildMaxFileSize := utils.CalculateMaximumFileSizeForGuild(guild.Guild)
 		maxFileSize := guildMaxFileSize
 		if b.Config.UploadAPIKey != "" {
 			maxFileSize = uploadServiceMaxSizeMB

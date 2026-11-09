@@ -68,7 +68,7 @@ func createEmbed(b *wokkibot.Wokkibot, e *handler.CommandEvent) discord.Embed {
 
 	if e != nil {
 		guild, _ := e.Guild()
-		embed = embed.AddField("File Size limit", fmt.Sprintf("%dMB", utils.CalculateMaximumFileSizeForGuild(guild)), true)
+		embed = embed.AddField("File Size limit", fmt.Sprintf("%dMB", utils.CalculateMaximumFileSizeForGuild(guild.Guild)), true)
 	}
 
 	// Self user does not contain BannerURL, so we must fetch it from the client rest

@@ -3,7 +3,7 @@ module wokkibot
 go 1.27.0
 
 require (
-	github.com/disgoorg/disgo v0.19.6
+	github.com/disgoorg/disgo v0.20.0
 	github.com/disgoorg/disgolink/v3 v3.1.0
 	github.com/disgoorg/json v1.2.0
 	github.com/disgoorg/omit v1.0.0
