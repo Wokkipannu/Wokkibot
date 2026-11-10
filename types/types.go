@@ -18,6 +18,7 @@ type Command struct {
 type Guild struct {
 	ID            snowflake.ID `json:"id"`
 	ConvertXLinks bool         `json:"convert_x_links"`
+	XLinksDomain  string       `json:"x_links_domain"`
 }
 
 type Reminder struct {

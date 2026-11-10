@@ -54,6 +54,12 @@ var migrations = []Migration{
 		SQL:         "ALTER TABLE guilds DROP COLUMN pin_channel;",
 		IgnoreError: "no such column",
 	},
+	{
+		Version:     9,
+		Description: "Add x_links_domain to guilds",
+		SQL:         "ALTER TABLE guilds ADD COLUMN x_links_domain TEXT DEFAULT 'fixupx.com';",
+		IgnoreError: "duplicate column",
+	},
 }
 
 func runMigrations() error {

@@ -28,7 +28,7 @@ func (h *Handler) OnMessageCreate(e *events.MessageCreate) {
 	h.HandleCustomCommand(e)
 
 	if guild, exists := h.Guilds[*e.GuildID]; exists && guild.ConvertXLinks {
-		h.HandleXLinks(e)
+		h.HandleXLinks(e, guild.XLinksDomain)
 	}
 }
 
@@ -72,7 +72,7 @@ func (h *Handler) HandleQuoteMessages(e *events.MessageCreate) {
 	}
 }
 
-func (h *Handler) HandleXLinks(e *events.MessageCreate) {
+func (h *Handler) HandleXLinks(e *events.MessageCreate, domain string) {
 	self, _ := e.Client().Caches.SelfUser()
 	if e.Message.Author.ID == self.ID {
 		return
@@ -83,7 +83,11 @@ func (h *Handler) HandleXLinks(e *events.MessageCreate) {
 	if xLinkPattern.MatchString(message) {
 		links := xurls.Strict.FindAllString(message, -1)
 
-		fixedURL, err := utils.ReplaceDomain(links[0], "fixvx.com")
+		if domain == "" {
+			domain = DefaultXLinksDomain
+		}
+
+		fixedURL, err := utils.ReplaceDomain(links[0], domain)
 		if err != nil {
 			return
 		}

@@ -2,6 +2,7 @@ package settings
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"wokkibot/handlers"
 	"wokkibot/types"
@@ -14,6 +15,8 @@ import (
 )
 
 var perms = omit.NewPtr(discord.Permissions(discord.PermissionAdministrator))
+
+var domainPattern = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$`)
 
 var SettingsCommand = discord.SlashCommandCreate{
 	Name:                     "settings",
@@ -106,11 +109,11 @@ var SettingsCommand = discord.SlashCommandCreate{
 			Options: []discord.ApplicationCommandOptionSubCommand{
 				{
 					Name:        "xlinks",
-					Description: "Toggles the conversion of x.com links to fixupx.com links",
+					Description: "Toggles the conversion of x.com links",
 					Options: []discord.ApplicationCommandOption{
 						discord.ApplicationCommandOptionString{
 							Name:        "state",
-							Description: "Enable or disable the conversion of x.com links to fixupx.com links",
+							Description: "Enable or disable the conversion of x.com links",
 							Required:    true,
 							Choices: []discord.ApplicationCommandOptionChoiceString{
 								{
@@ -122,6 +125,17 @@ var SettingsCommand = discord.SlashCommandCreate{
 									Value: "off",
 								},
 							},
+						},
+					},
+				},
+				{
+					Name:        "xlinks-domain",
+					Description: "Sets the domain that x.com links are converted to",
+					Options: []discord.ApplicationCommandOption{
+						discord.ApplicationCommandOptionString{
+							Name:        "domain",
+							Description: "The domain to use",
+							Required:    true,
 						},
 					},
 				},
@@ -274,6 +288,37 @@ func HandleXLinksToggle(b *wokkibot.Wokkibot) handler.CommandHandler {
 
 		_, err := e.UpdateInteractionResponse(discord.NewMessageUpdate().
 			WithContent(message))
+
+		return err
+	}
+}
+
+func HandleXLinksDomain(b *wokkibot.Wokkibot) handler.CommandHandler {
+	return func(e *handler.CommandEvent) error {
+		if err := e.Respond(discord.InteractionResponseTypeDeferredCreateMessage, nil); err != nil {
+			return err
+		}
+
+		data := e.SlashCommandInteractionData()
+
+		domain := strings.ToLower(strings.TrimSpace(data.String("domain")))
+		domain = strings.TrimPrefix(domain, "https://")
+		domain = strings.TrimPrefix(domain, "http://")
+		domain, _, _ = strings.Cut(domain, "/")
+
+		if !domainPattern.MatchString(domain) {
+			_, err := e.UpdateInteractionResponse(discord.NewMessageUpdate().
+				WithContent(fmt.Sprintf("`%v` is not a valid domain", domain)))
+			return err
+		}
+
+		if err := b.Handlers.SetGuildXLinksDomain(*e.GuildID(), domain); err != nil {
+			utils.HandleError(e, "Failed to set X links domain", err.Error())
+			return err
+		}
+
+		_, err := e.UpdateInteractionResponse(discord.NewMessageUpdate().
+			WithContent(fmt.Sprintf("X links will now be converted to `%v`", domain)))
 
 		return err
 	}

@@ -86,7 +86,8 @@ func initializeSchema() error {
 		`CREATE TABLE IF NOT EXISTS guilds (
 			id TEXT PRIMARY KEY,
 			trivia_token TEXT,
-			convert_x_links BOOLEAN DEFAULT TRUE
+			convert_x_links BOOLEAN DEFAULT TRUE,
+			x_links_domain TEXT DEFAULT 'fixupx.com'
 		)`,
 		`CREATE TABLE IF NOT EXISTS pizza_toppings (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
