@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -113,6 +114,13 @@ func GetLatestYtdlpVersion() (string, error) {
 	return strings.TrimPrefix(release.TagName, ""), nil
 }
 
+func ytdlpAssetName() string {
+	if runtime.GOARCH == "arm64" {
+		return "yt-dlp_musllinux_aarch64"
+	}
+	return "yt-dlp_musllinux"
+}
+
 func UpdateYtdlpBinary() error {
 	ytdlpUpdateMu.Lock()
 	defer ytdlpUpdateMu.Unlock()
@@ -130,7 +138,8 @@ func UpdateYtdlpBinary() error {
 	}
 	defer os.Remove(tempPath)
 
-	curlCmd := exec.Command("curl", "-L", "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp", "-o", tempPath)
+	downloadURL := "https://github.com/yt-dlp/yt-dlp/releases/latest/download/" + ytdlpAssetName()
+	curlCmd := exec.Command("curl", "-fL", downloadURL, "-o", tempPath)
 	if out, err := curlCmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("curl update failed: %w, output: %s", err, string(out))
 	}
