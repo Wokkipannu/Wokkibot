@@ -60,6 +60,11 @@ var migrations = []Migration{
 		SQL:         "ALTER TABLE guilds ADD COLUMN x_links_domain TEXT DEFAULT 'fixupx.com';",
 		IgnoreError: "duplicate column",
 	},
+	{
+		Version:     10,
+		Description: "Add ytdlp_cookies table for per-service cookies",
+		SQL:         "CREATE TABLE IF NOT EXISTS ytdlp_cookies (id INTEGER PRIMARY KEY AUTOINCREMENT, service TEXT NOT NULL UNIQUE, content TEXT NOT NULL, updated_at DATETIME NOT NULL);",
+	},
 }
 
 func runMigrations() error {

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html class="dark">
 <head>
+    <meta charset="utf-8">
     <title>Wokkibot - Admin Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
@@ -258,7 +259,7 @@
                     <p class="text-2xl font-bold text-card-foreground">{{.Presence}}</p>
                 </div>
                 {{end}}
-                <div class="p-6 bg-muted rounded-xl card-hover">
+                <div class="p-6 bg-muted rounded-xl card-hover cursor-pointer" @click="currentTab = 'guilds'" title="Show guilds">
                     <h3 class="text-sm font-semibold text-muted-foreground mb-2">Guilds</h3>
                     <p class="text-2xl font-bold text-card-foreground">{{.Guilds}}</p>
                 </div>
@@ -365,6 +366,85 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Guilds Tab -->
+                <div v-show="currentTab === 'guilds'" class="space-y-4">
+                    <div class="flex items-center justify-between gap-4">
+                        <h2 class="text-2xl font-bold text-card-foreground">Guilds <span class="text-muted-foreground text-lg font-medium">(${guilds.length})</span></h2>
+                        <input v-model="guildSearch" type="text" placeholder="Search by name or ID..."
+                            class="w-72 px-3 py-2 bg-muted text-card-foreground border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring">
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div v-for="guild in filteredGuilds" :key="guild.id" class="bg-muted p-4 rounded-xl flex items-center gap-4">
+                            <img v-if="guild.icon_url" :src="guild.icon_url" class="w-12 h-12 rounded-full flex-shrink-0" alt="">
+                            <div v-else class="w-12 h-12 rounded-full flex-shrink-0 bg-secondary flex items-center justify-center font-semibold text-card-foreground">${guildInitials(guild.name)}</div>
+                            <div class="min-w-0">
+                                <p class="font-semibold text-card-foreground truncate" :title="guild.name">${guild.name}</p>
+                                <p class="text-xs text-muted-foreground">${guild.member_count} members · joined ${formatDate(guild.joined_at)}</p>
+                                <p class="text-xs text-muted-foreground font-mono cursor-pointer hover:text-card-foreground" title="Click to copy ID" @click="copyText(guild.id)">${guild.id}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <p v-if="filteredGuilds.length === 0" class="text-muted-foreground">No guilds found.</p>
+                </div>
+
+                <!-- Cookies Tab -->
+                <div v-show="currentTab === 'cookies'" class="space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-card-foreground">yt-dlp Cookies</h2>
+                    </div>
+
+                    <div v-if="legacyCookies" class="bg-muted p-4 rounded-xl text-sm text-muted-foreground">
+                        Legacy <code>cookies.txt</code> is also in use (${legacyCookies.count} cookies for ${legacyCookies.domains.join(', ')}).
+                        Cookies saved here take priority over it.
+                    </div>
+
+                    <div class="bg-muted p-6 rounded-xl space-y-4">
+                        <h3 class="text-lg font-semibold text-card-foreground">${cookieForm.service && cookieServiceExists(cookieForm.service) ? 'Update' : 'Add'} cookies</h3>
+                        <div class="flex flex-col md:flex-row gap-3">
+                            <input v-model="cookieForm.service" type="text" placeholder="Service name (blank = from domain)"
+                                class="md:w-72 px-3 py-2 bg-card text-card-foreground border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring">
+                            <label class="btn px-4 py-2 bg-secondary text-secondary-foreground rounded-md cursor-pointer text-center">
+                                Load file…
+                                <input type="file" accept=".txt,text/plain" class="hidden" @change="loadCookieFile">
+                            </label>
+                        </div>
+                        <textarea ref="cookieTextarea" v-model="cookieForm.content" rows="8" spellcheck="false"
+                            placeholder="# Netscape HTTP Cookie File&#10;.youtube.com&#9;TRUE&#9;/&#9;TRUE&#9;1767225600&#9;NAME&#9;value"
+                            class="w-full px-3 py-2 bg-card text-card-foreground border border-border rounded-md font-mono text-xs focus:outline-none focus:ring-2 focus:ring-ring"></textarea>
+                        <p v-if="cookieError" class="text-sm text-red-400">${cookieError}</p>
+                        <div class="flex gap-3">
+                            <button @click="saveCookies" :disabled="!cookieForm.content.trim() || cookieSaving"
+                                class="btn px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50">
+                                ${cookieSaving ? 'Saving…' : 'Save'}
+                            </button>
+                            <button v-if="cookieForm.content || cookieForm.service" @click="resetCookieForm"
+                                class="btn px-4 py-2 bg-secondary text-secondary-foreground rounded-md">Clear</button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div v-for="svc in cookieServices" :key="svc.id" class="bg-muted p-5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-semibold text-card-foreground text-lg">${svc.service}</span>
+                                    <span :class="['text-xs px-2 py-0.5 rounded-full', cookieStatus(svc.summary).cls]">${cookieStatus(svc.summary).label}</span>
+                                </div>
+                                <p class="text-xs text-muted-foreground mt-1 truncate" :title="svc.summary.domains.join(', ')">${svc.summary.domains.join(', ')}</p>
+                                <p class="text-xs text-muted-foreground mt-1">
+                                    ${svc.summary.count} cookies · updated ${formatDateTime(svc.updated_at)}
+                                    <span v-if="svc.summary.latest_expiry"> · longest-lived expires ${formatDate(svc.summary.latest_expiry)}</span>
+                                    <span v-if="svc.summary.expired"> · ${svc.summary.expired} expired</span>
+                                </p>
+                            </div>
+                            <div class="flex gap-3 flex-shrink-0">
+                                <button @click="replaceCookies(svc)" class="btn px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90">Replace</button>
+                                <button @click="deleteCookies(svc)" class="btn px-4 py-2 bg-destructive text-destructive-foreground rounded-lg hover:bg-destructive/90">Delete</button>
+                            </div>
+                        </div>
+                        <p v-if="cookieServices.length === 0" class="text-muted-foreground">No cookies saved yet.</p>
                     </div>
                 </div>
 
@@ -622,6 +702,8 @@
                     currentTab: 'commands',
                     tabs: [
                         { id: 'commands', name: 'Commands' },
+                        { id: 'guilds', name: 'Guilds' },
+                        { id: 'cookies', name: 'Cookies' },
                         { id: 'clips', name: 'Friday Clips' },
                         { id: 'pizza', name: 'Pizza Toppings' },
                         { id: 'names', name: 'Names' }
@@ -631,6 +713,13 @@
                     fridayClips: [],
                     pizzaToppings: [],
                     names: [],
+                    guilds: [],
+                    guildSearch: '',
+                    cookieServices: [],
+                    legacyCookies: null,
+                    cookieForm: { service: '', content: '' },
+                    cookieError: '',
+                    cookieSaving: false,
                     newClipUrl: '',
                     newTopping: '',
                     newName: '',
@@ -658,6 +747,11 @@
                 }
             },
             computed: {
+                filteredGuilds() {
+                    if (!this.guildSearch) return this.guilds
+                    const search = this.guildSearch.toLowerCase()
+                    return this.guilds.filter(g => g.name.toLowerCase().includes(search) || g.id.includes(search))
+                },
                 filteredNames() {
                     if (!this.nameSearch) return this.names
                     const search = this.nameSearch.toLowerCase()
@@ -693,18 +787,83 @@
                 this.loadData()
             },
             methods: {
+                guildInitials(name) {
+                    return name.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 3)
+                },
+                formatDate(value) {
+                    const d = new Date(value)
+                    return isNaN(d) || d.getFullYear() < 2000 ? 'unknown' : d.toLocaleDateString()
+                },
+                formatDateTime(value) {
+                    const d = new Date(value)
+                    return isNaN(d) ? 'unknown' : d.toLocaleString()
+                },
+                cookieServiceExists(name) {
+                    return this.cookieServices.some(s => s.service.toLowerCase() === name.trim().toLowerCase())
+                },
+                cookieStatus(summary) {
+                    const live = summary.count - summary.expired
+                    if (live === 0) return { label: 'all expired', cls: 'bg-red-900/60 text-red-200' }
+                    if (summary.expired > 0) return { label: 'partly expired', cls: 'bg-yellow-900/60 text-yellow-200' }
+                    return { label: 'ok', cls: 'bg-green-900/60 text-green-200' }
+                },
+                async loadCookieFile(event) {
+                    const file = event.target.files[0]
+                    if (!file) return
+                    this.cookieForm.content = await file.text()
+                    event.target.value = ''
+                },
+                resetCookieForm() {
+                    this.cookieForm = { service: '', content: '' }
+                    this.cookieError = ''
+                },
+                replaceCookies(svc) {
+                    this.cookieForm = { service: svc.service, content: '' }
+                    this.cookieError = ''
+                    this.$nextTick(() => this.$refs.cookieTextarea.focus())
+                },
+                async saveCookies() {
+                    this.cookieError = ''
+                    this.cookieSaving = true
+                    try {
+                        await axios.post('/admin/api/cookies', this.cookieForm)
+                        this.resetCookieForm()
+                        this.loadData()
+                    } catch (error) {
+                        this.cookieError = error.response?.data?.error || error.message
+                    } finally {
+                        this.cookieSaving = false
+                    }
+                },
+                async deleteCookies(svc) {
+                    if (!confirm(`Delete cookies for ${svc.service}?`)) return
+                    try {
+                        await axios.delete(`/admin/api/cookies/${svc.id}`)
+                        this.loadData()
+                    } catch (error) {
+                        alert('Error deleting cookies: ' + (error.response?.data?.error || error.message))
+                    }
+                },
+                copyText(text) {
+                    navigator.clipboard?.writeText(text)
+                },
                 async loadData() {
                     try {
-                        const [commands, clips, toppings, names] = await Promise.all([
+                        const [commands, clips, toppings, names, guilds, cookies] = await Promise.all([
                             axios.get('/admin/api/commands').then(r => r.data),
                             axios.get('/admin/api/friday-clips').then(r => r.data),
                             axios.get('/admin/api/pizza-toppings').then(r => r.data),
-                            axios.get('/admin/api/names').then(r => r.data)
+                            axios.get('/admin/api/names').then(r => r.data),
+                            axios.get('/admin/api/guilds').then(r => r.data),
+                            axios.get('/admin/api/cookies').then(r => r.data)
                         ])
-                        this.commands = commands
-                        this.fridayClips = clips
-                        this.pizzaToppings = toppings
-                        this.names = names
+                        this.cookieServices = cookies?.services || []
+                        this.legacyCookies = cookies?.legacy || null
+                        this.guilds = guilds || []
+                        this.commands = commands || []
+                        this.fridayClips = clips || []
+                        this.pizzaToppings = toppings || []
+                        this.names = names || []
                     } catch (error) {
                         alert('Error loading data: ' + error.message)
                     }

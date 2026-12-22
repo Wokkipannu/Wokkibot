@@ -19,6 +19,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"wokkibot/cookies"
 	"wokkibot/utils"
 	"wokkibot/wokkibot"
 
@@ -303,11 +304,17 @@ func downloadFile(task DownloadTask, e *handler.CommandEvent) (string, error) {
 		"--max-filesize", fmt.Sprintf("%dM", task.maxFileSize),
 		"--format-sort", fmt.Sprintf("res:%s,codec:h264", task.resolution),
 		"--merge-output-format", "mp4",
-		"--cookies", "cookies.txt",
 		"--progress-template", "{\"progress_percentage\": \"%(progress._percent_str)s\"}",
 		"--no-playlist",
 		"--newline",
 	)
+
+	cookiesPath := filepath.Join(task.tempDir, "cookies.txt")
+	if ok, err := cookies.WriteMerged(cookiesPath); err != nil {
+		slog.Error("Error preparing yt-dlp cookies", "error", err)
+	} else if ok {
+		cmd.Args = append(cmd.Args, "--cookies", cookiesPath)
+	}
 
 	if from != "" {
 		toValue := "inf"

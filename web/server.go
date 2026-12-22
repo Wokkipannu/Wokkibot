@@ -4,6 +4,8 @@ import (
 	"encoding/gob"
 	"fmt"
 	"log/slog"
+	"sort"
+	"strings"
 	"time"
 
 	"wokkibot/handlers"
@@ -107,6 +109,12 @@ func (s *Server) setupRoutes() {
 	api.Delete("/names/:id", s.admin.DeleteName)
 
 	api.Delete("/global-commands/:id", s.handleDeleteGlobalCommand)
+
+	api.Get("/guilds", s.handleGetGuilds)
+
+	api.Get("/cookies", s.admin.GetCookies)
+	api.Post("/cookies", s.admin.SaveCookies)
+	api.Delete("/cookies/:id", s.admin.DeleteCookies)
 }
 
 func (s *Server) handleDashboard(c *fiber.Ctx) error {
@@ -199,6 +207,40 @@ func (s *Server) GetUptime() string {
 
 func (s *Server) GetGuildsCount() int {
 	return s.admin.bot.Client.Caches.GuildsLen()
+}
+
+type GuildInfo struct {
+	ID          string    `json:"id"`
+	Name        string    `json:"name"`
+	IconURL     string    `json:"icon_url"`
+	MemberCount int       `json:"member_count"`
+	JoinedAt    time.Time `json:"joined_at"`
+	OwnerID     string    `json:"owner_id"`
+}
+
+func (s *Server) GetGuilds() []GuildInfo {
+	guilds := make([]GuildInfo, 0, s.admin.bot.Client.Caches.GuildsLen())
+	for g := range s.admin.bot.Client.Caches.Guilds() {
+		info := GuildInfo{
+			ID:          g.ID.String(),
+			Name:        g.Name,
+			MemberCount: g.MemberCount,
+			JoinedAt:    g.JoinedAt,
+			OwnerID:     g.OwnerID.String(),
+		}
+		if icon := g.IconURL(); icon != nil {
+			info.IconURL = *icon
+		}
+		guilds = append(guilds, info)
+	}
+	sort.Slice(guilds, func(i, j int) bool {
+		return strings.ToLower(guilds[i].Name) < strings.ToLower(guilds[j].Name)
+	})
+	return guilds
+}
+
+func (s *Server) handleGetGuilds(c *fiber.Ctx) error {
+	return c.JSON(s.GetGuilds())
 }
 
 func (s *Server) GetCommands() ([]discord.ApplicationCommand, []discord.ApplicationCommand, error) {

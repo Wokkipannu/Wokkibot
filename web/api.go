@@ -40,7 +40,7 @@ func GetCustomCommands() ([]CustomCommand, error) {
 	}
 	defer rows.Close()
 
-	var commands []CustomCommand
+	commands := []CustomCommand{}
 	for rows.Next() {
 		var cmd CustomCommand
 		err := rows.Scan(&cmd.ID, &cmd.GuildID, &cmd.Prefix, &cmd.Name, &cmd.Description, &cmd.Output, &cmd.Author)
@@ -109,7 +109,7 @@ func GetFridayClips() ([]FridayClip, error) {
 	}
 	defer rows.Close()
 
-	var clips []FridayClip
+	clips := []FridayClip{}
 	for rows.Next() {
 		var clip FridayClip
 		err := rows.Scan(&clip.ID, &clip.URL)
@@ -155,7 +155,7 @@ func GetPizzaToppings() ([]PizzaTopping, error) {
 	}
 	defer rows.Close()
 
-	var toppings []PizzaTopping
+	toppings := []PizzaTopping{}
 	for rows.Next() {
 		var topping PizzaTopping
 		err := rows.Scan(&topping.ID, &topping.Name)
@@ -213,7 +213,7 @@ func GetNames() ([]Name, error) {
 	}
 	defer rows.Close()
 
-	var names []Name
+	names := []Name{}
 	for rows.Next() {
 		var name Name
 		err := rows.Scan(&name.ID, &name.Name)
